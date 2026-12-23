@@ -1,0 +1,84 @@
+* { box-sizing: border-box }
+:root { color-scheme: dark; --panel: 280px; --gap: 24px; --bar: 64px; --mono: "SFMono-Regular", Consolas, monospace }
+body { margin: 0; background: #000; color: #f7f7f8; font: 14px/1.4 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; height: 100vh; height: 100dvh; overflow: hidden }
+button, input { font: inherit; color: inherit; border: 0; background: transparent; padding: 0; margin: 0 }
+button { cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 7px; transition: background .16s, color .16s }
+button:focus-visible, input:focus-visible, canvas:focus-visible { outline: 2px solid #a9cafa; outline-offset: 2px }
+button:hover { color: #fff; background: #262629 }
+svg { width: 18px; height: 18px; stroke: currentColor; stroke-width: 1.65; fill: none; stroke-linejoin: round; stroke-linecap: round }
+.filled { stroke: none; fill: currentColor }
+.symbols { width: 0; height: 0; position: absolute }
+header, nav, .brand, #hints, #hints span { display: flex; align-items: center }
+header { height: var(--bar); padding: 0 var(--gap); justify-content: space-between; background: #0e0e10; border-bottom: 1px solid #252527 }
+.brand { gap: 11px; font-size: 17px; font-weight: 620; letter-spacing: -.65px }
+.brand svg { width: 30px; height: 30px }
+nav { gap: 9px; font-size: 13px; font-weight: 500 }
+nav button { min-width: 36px; padding: 0 10px; height: 34px; color: #c4c4ca }
+#save { background: #f5f5f6; color: #111113; padding: 0 14px; margin-left: 5px; font-weight: 600 }
+#save:hover { background: #dcdce2 }
+#toggle[aria-expanded="true"] { background: #242426; color: white }
+main { height: calc(100% - var(--bar)); position: relative }
+#viewport { position: absolute; inset: 0; overflow: hidden }
+canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; outline-offset: -3px !important }
+canvas:active { cursor: grabbing }
+#hints { position: absolute; bottom: 20px; right: var(--gap); gap: 20px; color: #949499; font-size: 12px; pointer-events: none; text-shadow: 0 1px 4px #000 }
+#hints span { gap: 6px }
+#hints svg { width: 16px; height: 16px }
+#camera { pointer-events: auto; font: 12px var(--mono); padding: 6px 9px; color: #c8c8ca; background: #161617dc; border: 1px solid #343436 }
+#camera:hover { background: #333 }
+aside { position: absolute; top: var(--gap); left: var(--gap); width: var(--panel); max-height: calc(100% - 2 * var(--gap)); overflow-y: auto; background: #111113f2; backdrop-filter: blur(18px); border: 1px solid #303034; border-radius: 13px; box-shadow: 0 10px 36px #0004; scrollbar-width: thin }
+#modes { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 6px; padding: 13px }
+#modes button { flex-direction: column; gap: 5px; padding: 10px 0 8px; color: #b1b1b7; font-size: 12px; background: #1d1d20; border: 1px solid #303034 }
+#modes button:hover { background: #29292d; color: white }
+#modes button[aria-pressed=true] { color: #111113; font-weight: 600; background: #f6f6f7; border-color: white }
+#modes svg { width: 28px; height: 28px }
+.group { border-top: 1px solid #29292d }
+.group > button { justify-content: space-between; padding: 13px 16px; width: 100%; font-weight: 600; text-align: left; font-size: 13px; border-radius: 0 }
+.group > button svg { width: 15px; height: 15px; color: #aaa }
+.group > button[aria-expanded=false] svg { transform: rotate(-90deg) }
+.rows { padding: 0 15px 10px }
+.param { display: grid; height: 37px; align-items: center; grid-template-columns: 67px 1fr 48px; gap: 10px; font-size: 12px; color: #bebec4 }
+.param label { user-select: none }
+input:disabled { cursor: default }
+.param.off { opacity: .46 }
+input[type=number] { width: 100%; min-width: 0; appearance: textfield; padding: 5px 3px; color: #eaeaec; background: #202024; border-radius: 5px; font: 12px var(--mono); text-align: center; border: 1px solid #303034 }
+input[type=number]:hover:not(:disabled) { border-color: #646468 }
+input::-webkit-inner-spin-button, input::-webkit-outer-spin-button { appearance: none; margin: 0 }
+input[type=range] { width: 100%; min-width: 0; height: 26px; cursor: pointer; appearance: none; --fill: linear-gradient(90deg,#f4f4f6 var(--pos),#39393e var(--pos)); background: var(--fill) no-repeat center/100% 4px; border-radius: 4px; touch-action: pan-y }
+input[type=range]::-webkit-slider-thumb { appearance: none; background: #fafafa; width: 13px; height: 13px; border-radius: 50%; box-shadow: 0 1px 4px #0006 }
+input[type=range]::-moz-range-thumb { background: #fafafa; width: 13px; height: 13px; border-radius: 50%; border: 0 }
+#notice { position: absolute; left: 50%; bottom: 58px; transform: translateX(-50%); background: #242426; font-size: 13px; padding: 8px 16px; border-radius: 8px; pointer-events: none }
+#notice:empty, [hidden] { display: none !important }
+@media(max-width: 980px) {
+  :root { --panel: 246px; --gap: 16px; --bar: 56px }
+  .param { grid-template-columns: 58px 1fr 45px; gap: 7px }
+  .rows { padding: 0 12px 8px }
+}
+@media(max-height: 660px) and (min-width: 761px) {
+  :root { --gap: 12px; --bar: 50px }
+  .group > button { padding: 8px 14px }
+  .param { height: 32px }
+  #modes { padding: 9px }
+}
+@media(max-width: 760px) {
+  :root { --gap: 12px; --bar: 54px }
+  .brand { font-size: 15px; gap: 6px }
+  .brand svg { width: 23px; height: 23px }
+  nav { gap: 3px; font-size: 12px }
+  nav button { min-width: 30px; padding: 0 5px }
+  #reset span, #hints span { display: none }
+  #save { padding: 0 8px; gap: 4px; margin-left: 2px }
+  main { display: flex; flex-direction: column; padding-bottom: max(8px,env(safe-area-inset-bottom)) }
+  #viewport { position: relative; flex: 1; min-height: 0 }
+  aside { position: relative; top: 0; left: 0; margin: 0 9px; width: auto; max-height: 49%; flex: none }
+  #hints { bottom: 8px }
+  #modes { padding: 8px; position: sticky; top: 0; background: #111113; z-index: 1 }
+  #modes button { flex-direction: row; padding: 7px 0 }
+  #modes svg { width: 21px; height: 21px }
+  .group > button { padding: 9px 14px }
+  .param { grid-template-columns: 74px 1fr 58px; height: 38px; gap: 14px }
+  input[type=number] { font-size: 16px; padding: 4px 2px }
+  #notice { bottom: 52%; white-space: nowrap }
+}
+@media(max-width: 350px) { .brand { font-size: 13px } .brand svg { display: none } }
+@media(prefers-reduced-motion: reduce) { button { transition: none } }
