@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Particle Motion · Dev</title>
+<style>
+
+*{box-sizing:border-box}
+:root{--ink:#151821;--muted:#596371;--stroke:#d9dfe7;--blue:#254eeb;--mono:ui-monospace,Consolas,'Courier New',monospace;scroll-behavior:smooth}
+body{margin:0;background:#f7f8fa;color:var(--ink);font-family:Pretendard,'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif;letter-spacing:-.025em;word-break:keep-all;line-height:1.7}
+main,header,footer{width:min(1180px,92%);margin:auto}
+button,input{font-family:inherit;font-size:inherit;cursor:pointer}button{border:none;color:inherit;background:none;padding:0;letter-spacing:inherit}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #5382fa;outline-offset:3px}
+figure{margin:0;background:#08090b;color:#f4f6f9;border-radius:14px;overflow:hidden}
+.cap{padding:13px 21px;background:#131519;border-bottom:1px solid #262930;font-size:13px;gap:8px}
+.cap b{font-size:14px}.cap span{color:#aab1bb}.cap b:before{content:'';display:inline-block;width:7px;height:7px;background:#8cafff;border-radius:50%;margin-right:9px;vertical-align:2px}
+.cap button{border:1px solid #42464e;padding:4px 11px;border-radius:6px;font-size:12px}
+.cap button:hover,.quick button:hover,.modes button:hover{border-color:#eee}
+.stage{position:relative;background:#000}
+.view{position:relative;width:100%;height:clamp(495px,49vw,660px);overflow:hidden}
+canvas{width:100%;height:100%;display:block}
+.counter{position:absolute;right:18px;bottom:14px;color:#aaa;font-size:11px;text-shadow:0 0 3px #000}
+.panel{position:absolute;inset:20px auto auto 20px;background:#101115ed;border:1px solid #2c2f35;border-radius:9px;overflow:hidden;width:255px;backdrop-filter:blur(10px);font-size:12px;line-height:1.3;box-shadow:0 5px 24px #0005}
+.panel[hidden]{display:none}
+.panel h4{font-size:12px;padding:9px 13px;margin:0;color:#f6f7f9;background:#1c1e23;font-weight:600}
+.panel label{display:grid;grid-template-columns:65px minmax(0,1fr) 43px;align-items:center;gap:8px;padding:6px 12px;color:#c7cad1;letter-spacing:0;font-family:Arial,sans-serif}
+.panel output{background:#24262c;text-align:right;border-radius:4px;font:12px/22px var(--mono);padding-right:5px;color:white}
+input[type=range]{margin:0;min-width:0;width:100%;height:20px;appearance:none;background:none;color:#eff1f5;--val:0%}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(90deg,currentColor var(--val),#383c44 var(--val))}
+input[type=range]::-webkit-slider-thumb{appearance:none;height:12px;width:12px;background:currentColor;border-radius:100%;margin-top:-4px}
+input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:linear-gradient(90deg,currentColor var(--val),#383c44 var(--val))}
+input[type=range]::-moz-range-thumb{border:0;height:12px;width:12px;background:currentColor;border-radius:100%}
+.modes{gap:6px;padding:12px}
+.modes button{flex:1;height:31px;border:1px solid #32343b;background:#17191e;color:#c7cbd5;border-radius:5px}
+.modes button[aria-pressed=true]{background:white;color:#101216;border-color:white;font-weight:bold}
+.transport{padding:15px 22px 17px;background:#131519;border-top:1px solid #23252a}
+.controls{gap:14px}.controls button{color:white;flex:none;background:#2a2d33;border-radius:6px;font-size:12px;padding:6px 12px;min-width:72px;font-weight:600}
+#play{color:#0a101a;background:#fff}
+.time{min-width:90px;font-size:13px;letter-spacing:0;text-align:center}
+#seek{color:#8cafff}
+.quick{gap:6px;flex-wrap:wrap;margin:14px 0 11px}
+.quick button{font-size:13px;color:#cdd2da;border:1px solid #3c414c;border-radius:5px;padding:6px 12px}
+.quick button[aria-pressed=true]{border-color:#91b0fc;color:#b9ceff;background:#192440}
+#desc{font-size:14px;color:#d9dce3;min-height:24px}
+@media(max-width:940px){.panel{width:215px;left:12px;top:12px}.panel label{gap:6px;grid-template-columns:53px minmax(0,1fr) 40px;padding:6px 9px}}
+@media(max-width:760px){.cap{padding:10px 12px}.cap span{display:none}.panel{width:auto;position:static;background:#111318;border:none;border-radius:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:9px 7px}.panel h4{display:none}.panel label{grid-template-columns:53px minmax(0,1fr) 34px;gap:4px;padding:5px;font-size:11px}.panel output{font-size:10px;padding-right:3px}.view{height:clamp(270px,70vw,460px)}.modes{grid-column:1/-1;padding:6px 4px}.transport{padding:12px}.controls{gap:7px;flex-wrap:wrap}.time{font-size:12px;min-width:74px}#seek{order:4;flex-basis:100%}.quick{margin-top:6px}.quick button{padding:4px 8px;font-size:12px}.counter{font-size:10px;bottom:6px;right:10px}.sub{font-size:12px}}
+@media(max-width:370px){.panel{grid-template-columns:1fr}.brand svg{display:none}}
+@media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}}
+body{background:#000;color:white}.controls,.cap,.modes,.quick{display:flex;align-items:center}.cap{justify-content:space-between}.counter,.time{font:12px/1.5 ui-monospace,monospace;letter-spacing:.04em}.cap b{font-family:Arial,sans-serif;letter-spacing:.03em}figure{border-radius:0}.panel h4{font-size:12px;line-height:1.25}.panel{font-family:Arial,sans-serif}.cap span{margin-right:auto;margin-left:10px}.transport{padding:14px 22px}.controls{font-size:13px}@media(min-width:761px){figure{display:grid;min-height:max(720px,100dvh);grid-template-rows:auto 1fr auto}.stage{min-height:500px}.view{position:absolute;inset:0;height:100%}}@media(max-width:760px){.transport{padding:12px}.time{font-size:11px}.controls{justify-content:space-between}}
+</style>
+</head>
+<body>
+<figure id="demo">
+<div class="cap"><b>Particle Motion</b><span>DEV　/　3D Particle Study</span><button id="toggle" aria-expanded="true" aria-controls="tools">패널 숨기기</button></div>
+<div class="stage">
+<div class="view"><canvas aria-label="선택한 모드와 값에 따라 움직이는 입체 파티클 모형" id="stage"></canvas><div class="counter" id="counter"></div></div>
+<div class="panel" id="tools"></div>
+</div>
+<figcaption class="transport">
+<div class="controls"><button id="play">▶ 재생</button><button id="start">처음부터</button><input aria-label="예시 재생 시점" type="range" id="seek" min="0" max="30" step=".01" value="18.48"><span class="time" id="time">18.5 / 30s</span><button id="pause">회전 정지</button></div>
+<div id="quick" class="quick"></div>
+<p id="desc"></p>
+</figcaption>
+</figure>
+<script>
+
+'use strict';
+const $=id=>document.getElementById(id);
+const canvas=$('stage'),ctx=canvas.getContext('2d'), PI=Math.PI,TAU=PI*2, maxN=600;
+const specs=[
+['n','Count',40,600,10,0],['link','Link',0,1,.01,2],['scatter','Scatter',0,2,.01,2],
+['min','Dot Min',.5,12,.1,2],['max','Dot Max',.5,16,.1,2],['float','Float Amt',0,2.5,.01,2],
+['r','Gather R',20,500,5,0],['m','Model R',80,700,5,0]];
+const modes=['Float','Gather','Model'];
+const sceneList=[
+[0,'시작','Count 40, Link 0.00에서 시작합니다. 점을 늘리면 원래 있던 점의 위치가 유지됩니다.'],
+[6,'연결','Link를 0.40까지 올립니다. 점보다 흐리고 가는 선이 생깁니다.'],
+[8.3,'점 크기','Dot Min을 0.50까지 내리고 Dot Max를 14.40까지 높여 크기 차이를 비교합니다.'],
+[13.5,'응집','Gather R은 125지만 Scatter가 2여서 구의 경계가 흐립니다.'],
+[15.87,'작은 구','Scatter를 0으로 낮추면 같은 반경 125에서 구의 표면이 드러납니다.'],
+[18.48,'큰 구','Gather R을 370까지 높입니다. Model을 선택하면 같은 점들이 꼭짓점으로 모입니다.'],
+[20.79,'골격','점들이 정렬된 뒤 골격선이 드러납니다. Model R을 움직여 선의 변화를 확인하세요.'],
+[24.65,'축소','Model R을 565에서 310으로 줄입니다. 조작이 끝나면 선이 다시 나타납니다.'],
+[26.38,'분해','Model에서 Gather로 전환할 때 꼭짓점에 겹쳤던 점들이 풀려납니다.'],
+[29.9,'분산','Float를 선택한 뒤 Scatter를 높여 구를 풀어냅니다.']
+];
+const clamp=(x,l=0,h=1)=>Math.min(h,Math.max(l,x)),mix=(a,b,t)=>a+(b-a)*t;
+function smooth(x){x=clamp(x);return x*x*(3-2*x)}
+function ramp(t,a,b){return smooth((t-a)/(b-a))}
+function stateAt(t){
+ const k=(a,b)=>ramp(t,a,b);
+ return {n:40+10*Math.round(32*k(.65,2.35)),link:.4*k(3.7,4.99),
+ scatter:2-2*k(13.72,15.23)+.95*k(28.71,29.66),
+ min:3-2.5*k(6.32,7.11),max:5.2+9.2*k(7.46,8.24)-9*k(8.48,9.69),float:1,
+ r:5*Math.round((390-265*k(12.08,13.06)+245*k(16.55,17.76))/5),
+ m:5*Math.round((565-255*k(21.5,22.49))/5),
+ mode:t<10.78?0:t<19.1?1:t<26.01?2:t<27.74?1:0,
+ f:1-k(10.78,11.56)+k(27.74,28.54),g:k(19.10,19.9)-k(26.01,26.81),
+ edges:(k(19.93,20.62)-k(21.43,21.81)+k(23.15,24.12))*(1-k(26.01,26.23)),
+ rm:565-255*k(21.89,22.97)};
+}
+let t=18.48,playing=false,manual=false,spin=!matchMedia('(prefers-reduced-motion: reduce)').matches,clock=0,world=t;
+let s=stateAt(t),target={...s},fromF=0,fromG=0,fromLine=0,changed=-10,resized=-10,prevScene=-1;
+const inputs={},outs={},buttons=[],presets=[];
+function sliderFill(i){i.style.setProperty('--val',((+i.value-i.min)/(i.max-i.min)*100)+'%')}
+function setManual(){
+ if(!manual){manual=true;playing=false;for(const [k,label,lo,hi,step] of specs)s[k]=clamp(Math.round(s[k]/step)*step,lo,hi);fromF=s.f;fromG=s.g;fromLine=s.edges;changed=clock;target={...s};resized=-10}
+}
+function changeMode(m){
+ setManual();fromF=s.f;fromG=s.g;fromLine=s.edges;changed=clock;target.mode=m;s.mode=m;sync();
+}
+function handle(k,val){
+ setManual();target[k]=val;
+ if(k==='m')resized=clock;
+ if(k==='min')target.max=Math.max(val,target.max);
+ if(k==='max')target.min=Math.min(val,target.min);
+ sync();
+}
+for(let i=0;i<specs.length;i++){
+ const [k,label,lo,hi,step]=specs[i];
+ if(i===0||i===5||i===7){let h=document.createElement('h4');h.textContent=i===0?'Setup':i===5?'Motion':'Model';$('tools').append(h)}
+ const line=document.createElement('label'),r=document.createElement('input'),o=document.createElement('output');
+ r.type='range';r.min=lo;r.max=hi;r.step=step;r.id='p-'+k;r.setAttribute('aria-label',label);o.setAttribute('for',r.id);
+ line.append(label,r,o);$('tools').append(line);inputs[k]=r;outs[k]=o;r.oninput=()=>handle(k,+r.value);
+}
+const actions=document.createElement('div');actions.className='modes';
+const head=document.createElement('h4');head.textContent='Actions';$('tools').append(head,actions);
+modes.forEach((name,i)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>changeMode(i);actions.append(b);buttons.push(b)});
+sceneList.forEach(([time,title],i)=>{const b=document.createElement('button');b.textContent=title;b.title=time+'초';b.onclick=()=>jump(time);$('quick').append(b);presets.push(b)});
+function sync(){
+ const v=manual?target:s;
+ for(const [k,label,lo,hi,step,d] of specs){
+ const txt=(Math.round(v[k]/step)*step).toFixed(d);if(outs[k].textContent!==txt){inputs[k].value=v[k];sliderFill(inputs[k]);outs[k].textContent=txt}
+ }
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===v.mode));
+ $('play').textContent=playing?'Ⅱ 정지':manual?'▶ 시연 재생':'▶ 재생';
+ $('pause').textContent=spin?'회전 정지':'회전 시작';
+ $('time').textContent=manual?'수동 모드':t.toFixed(1)+' / 30s';
+ $('seek').value=t;sliderFill($('seek'));
+ const idx=manual?-1:[3.7,6.25,10.78,13.73,16.5,19.1,21.45,26,27.74,31].findIndex(x=>t<x);
+ if(prevScene!==idx||manual){prevScene=idx;
+ presets.forEach((b,i)=>b.setAttribute('aria-pressed',i===idx));
+ $('desc').textContent=manual?[
+ 'Float · Scatter를 0과 0.95 사이에서 바꿔 보세요. 0에서는 구의 윤곽이 유지됩니다.',
+ 'Gather · Scatter를 0으로 낮춘 뒤 Gather R을 125와 370으로 비교해 보세요.',
+ 'Model · Model R을 조절한 뒤 잠시 기다리세요. Gather를 누르면 점들이 다시 풀어집니다.'][v.mode]:sceneList[idx][2]}
+ const status=modes[v.mode].toUpperCase()+'   /   '+v.n+' PTS'+(v.mode===2?'   /   30 TARGETS':'');
+ if($('counter').textContent!==status)$('counter').textContent=status;
+}
+function jump(x,play=false){t=x;playing=play;manual=false;s=stateAt(t);world=t;target={...s};sync()}
+$('seek').oninput=e=>jump(+e.target.value);
+$('start').onclick=()=>jump(0,true);
+$('play').onclick=()=>{if(playing){playing=false;sync()}else if(t>=30||manual)jump(0,true);else{playing=true;sync()}};
+$('pause').onclick=()=>{spin=!spin;sync()};
+$('toggle').onclick=()=>{let hid=$('tools').hidden=!$('tools').hidden;$('toggle').textContent=hid?'패널 표시':'패널 숨기기';$('toggle').setAttribute('aria-expanded',!hid)};
+function updateManual(dt){
+ const a=1-Math.exp(-dt/.095);
+ for(const [k] of specs)s[k]=k==='n'?target.n:mix(s[k],target[k],a);
+ s.rm=mix(s.rm,s.m,1-Math.exp(-dt/.16));
+ const p=ramp(clock,changed,changed+.8);
+ s.f=mix(fromF,+(target.mode===0),p);s.g=mix(fromG,+(target.mode===2),p);
+ const d=clock-changed;
+ let goal=target.mode===2?mix(fromLine,1,ramp(d,.73,1.27)):fromLine*(1-ramp(d,0,.23));
+ goal*=ramp(clock-resized,.47,1.04);s.edges=mix(s.edges,goal,1-Math.exp(-dt/.055));
+}
+let seed=217523;
+function rand(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}
+const anchors=[],edges=[],nodes=[];
+function ring(n,r,h,offset){
+ const arr=[];for(let i=0;i<n;i++){const a=i*TAU/n+offset;arr.push(anchors.length);anchors.push([r*Math.cos(a),h,r*Math.sin(a)])}return arr
+}
+const equator=ring(6,1,0,0),mid=ring(6,.50,0,.25),up=ring(6,.59,.78,.5),down=ring(6,.59,-.78,.5),tip=ring(3,.31,.41,.21),base=ring(3,.31,-.41,.21);
+function connect(a,b){edges.push([a,b,.47+rand()*.53,rand()*TAU])}
+for(let i=0;i<6;i++){
+ const j=(i+1)%6;
+ for(const row of [up,down,mid])connect(row[i],row[j]);
+ for(const row of [up,down]){connect(row[i],equator[i]);if(!(i%2))connect(row[i],equator[j])}
+ connect(equator[i],mid[i]);connect(mid[i],(i%2?tip:base)[Math.floor(i/2)]);
+}
+for(let i=0;i<3;i++){
+ const j=(i+1)%3;connect(tip[i],tip[j]);connect(base[i],base[j]);
+ connect(tip[i],up[i*2]);connect(base[i],down[i*2]);connect(tip[i],base[j]);connect(up[i*2+1],down[i*2+1]);
+}
+for(let i=0;i<maxN;i++){
+ let v=i+1,z=0,j=.5;while(v>0){z+=j*(v%2);v=Math.floor(v/2);j*=.5}
+ const y=clamp(2*z-1+.038*(rand()-.5),-.999,.999),a=TAU*(i*.61803398875)+.1*rand(),w=Math.sqrt(1-y*y);
+ const u=rand()*2-1,b=TAU*rand(),l=Math.sqrt(1-u*u),q=.23+rand()**1.3;
+ nodes.push({x:Math.cos(a)*w,y,z:Math.sin(a)*w,dx:l*Math.cos(b)*q,dy:u*q,dz:Math.sin(b)*q,
+ size:rand()**1.65,phase:TAU*rand(),freq:.26+rand()*.55,anchor:(i*13)%30})
+}
+const xs=new Float32Array(maxN),ys=new Float32Array(maxN),zs=new Float32Array(maxN),px=new Float32Array(maxN),py=new Float32Array(maxN),magnify=new Float32Array(maxN),degree=new Uint8Array(maxN);
+let W,H,dpr,drawScale,prior=0;
+function fit(){
+ const rect=canvas.getBoundingClientRect();W=rect.width;H=rect.height;
+ dpr=Math.min(2,window.devicePixelRatio||1);canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);
+ ctx.setTransform(dpr,0,0,dpr,0,0);drawScale=Math.min(W,H)/1440;
+}
+new ResizeObserver(fit).observe(canvas);
+function draw(){
+ ctx.fillStyle='#000';ctx.globalAlpha=1;ctx.fillRect(0,0,W,H);
+ const n=s.n,g=s.g,f=s.f,fr=Math.min(W/H,2.2),R=s.r*(1+f*.044),modelR=s.rm;
+ const yaw=world*.17+.6+g*(.19+.85*Math.sin(.2*(world-20.79))),cos=Math.cos(yaw),sin=Math.sin(yaw),tilt=.035*Math.sin(world*.71);
+ const scatter=s.scatter*mix(R*.91,490,f);
+ for(let i=0;i<n;i++){
+  const o=nodes[i],a=anchors[o.anchor],phase=world*o.freq+o.phase;
+  const floatAmp=(5+f*15+s.scatter*14)*s.float;
+  const x=mix(R*o.x+o.dx*scatter*(1+.2*fr)+floatAmp*Math.sin(phase),a[0]*modelR,g);
+  const y=mix(R*o.y+o.dy*scatter+floatAmp*Math.cos(phase*1.23),a[1]*modelR,g);
+  const z=mix(R*o.z+o.dz*scatter*.68+floatAmp*Math.sin(phase*.89),a[2]*modelR,g);
+  const zz=sin*x+cos*z;
+  xs[i]=cos*x-sin*z;ys[i]=y-zz*tilt;zs[i]=zz+y*tilt;
+  const m=1120/Math.max(160,1120-zs[i]);magnify[i]=m;
+  px[i]=W/2+xs[i]*m*drawScale;py[i]=H/2+ys[i]*m*drawScale;
+ }
+ if(s.link>.0002&&g<.998){
+  const spread=Math.sqrt(R*R+.66*scatter*scatter);
+  const lim=spread*(.026+.305*s.link+.158*Math.min(s.scatter,1))*Math.pow(360/n,.32),sq=lim*lim;
+  ctx.lineWidth=Math.max(.55,1.45*drawScale);ctx.strokeStyle='#e0e8f4';degree.fill(0);
+  const maxlinks=Math.ceil(2+10*s.link);
+  for(let i=0;i<n;i++){
+   for(let j=i+1;j<n&&degree[i]<maxlinks;j++){
+    if(degree[j]>=maxlinks)continue;
+    const dx=xs[i]-xs[j],dy=ys[i]-ys[j],dz=zs[i]-zs[j],dist=dx*dx+dy*dy+dz*dz;
+    if(dist>=sq)continue;
+    const alpha=(1-g)*s.link*(.04+.31*(1-dist/sq))*clamp((magnify[i]+magnify[j])*.53,.48,1.5);
+    if(alpha<.008)continue;degree[i]++;degree[j]++;
+    ctx.globalAlpha=clamp(alpha);ctx.beginPath();ctx.moveTo(px[i],py[i]);ctx.lineTo(px[j],py[j]);ctx.stroke();
+   }
+  }
+ }
+ if(s.edges>.001&&s.link>0){
+  ctx.lineWidth=Math.max(.65,1.9*drawScale);
+  for(const [i,j,q,ph] of edges){
+   const a=i*7%30,b=j*7%30;
+   const light=s.edges*clamp(s.link*2.5)*q*(.70+.3*Math.sin(world*1.7+ph));
+   const grad=ctx.createLinearGradient(px[a],py[a],px[b],py[b]);
+   grad.addColorStop(0,'rgba(255,255,255,'+clamp(light*(magnify[a]-.55)*1.23)+')');
+   grad.addColorStop(1,'rgba(255,255,255,'+clamp(light*(magnify[b]-.55)*1.23)+')');
+   ctx.globalAlpha=1;ctx.strokeStyle=grad;ctx.beginPath();ctx.moveTo(px[a],py[a]);ctx.lineTo(px[b],py[b]);ctx.stroke();
+  }
+ }
+ ctx.fillStyle='#fff';
+ for(let i=0;i<n;i++){
+  const m=magnify[i],factor=i<30?1:1-ramp(g,.86,1);
+  if(factor<.001)continue;
+  const size=mix(mix(s.min,s.max,nodes[i].size),.82*s.max+.18*s.min,g);
+  const radius=clamp(size*drawScale*(1.18+.48*g)*Math.pow(m,1.13),.48,18);
+  ctx.globalAlpha=clamp(.61+.33*m)*factor;ctx.beginPath();ctx.arc(px[i],py[i],radius,0,TAU);ctx.fill()
+ }
+ ctx.globalAlpha=1;
+}
+function frame(ms){
+ const dt=clamp((ms-prior)*.001,0,.055);prior=ms;clock+=dt;
+ if(spin)world+=dt;
+ if(playing){t=Math.min(30,t+dt);s=stateAt(t);if(t>=30)playing=false;sync()}
+ if(manual)updateManual(dt);
+ draw();requestAnimationFrame(frame);
+}
+fit();sync();draw();requestAnimationFrame(frame);
+</script>
+</body>
+</html>
